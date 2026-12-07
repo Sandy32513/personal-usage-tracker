@@ -20,11 +20,16 @@
 | Gitleaks v8.30.1 | Passed against project files, excluding `.git` and ignored `.venv`; no leaks found | `gitleaks-local.txt`, `gitleaks.json` |
 | Gitleaks v8.30.1 Git scan | Passed on the initial local commit (`071d314`); one commit scanned | `gitleaks-history.txt`, `gitleaks-history.json` |
 
+## GitHub Actions
+
+- GitHub Actions run [#40](https://github.com/Sandy32513/personal-usage-tracker/actions/runs/47812015555) passed on commit [`f19aae5`](https://github.com/Sandy32513/personal-usage-tracker/commit/f19aae5eeafe7f162831130068970e6e2eb4ba1d) on `v4-p0-foundation`: Windows and Ubuntu on Python 3.13 and 3.14, disposable MySQL 8.4 and 9.7 checks, and the repository secret scan all passed.
+- Initial run [#39](https://github.com/Sandy32513/personal-usage-tracker/actions/runs/47808274192) failed before scanning secrets because the new V4 root commit had no parent for the action's Git revision range. The V4 branch was based on the existing `main` commit, preserving that branch unchanged; the final secret scan passed with no findings.
+
 ## Limits
 
-- GitHub Actions has not run because this new local repository has no remote. The required green run on `main` is still pending.
+- The V3 `main` branch is unchanged, so a green run on `main` is still pending. P0 exit also remains behind H6 owner approval.
 - The local directory scan did not include Git history; the one-commit local Git scan did. The pinned GitHub Action remains configured to scan repository history when CI runs.
 - The disposable MySQL service health checks are configured in CI but were not run locally.
 - Python 3.14 was not run locally; it remains in the CI matrix.
 - No E: volume, browser profile, owner MySQL, or Task Scheduler was accessed or configured.
-- These local checks do not complete P0. H6 approval and actual main-branch CI evidence are still required before P1.
+- Neither the local checks nor the V4 branch CI complete P0. H6 approval and the main-branch CI gate are still required before P1.

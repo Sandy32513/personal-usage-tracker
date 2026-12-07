@@ -4,7 +4,7 @@ Windows-only, local-first personal usage tracking. V4 uses a durable local event
 
 ## Project status
 
-P0 foundation is being prepared. This repository has not passed its phase exit gate. Read [the roadmap](docs/ROADMAP.md), [technical requirements](docs/TRD.md), and [agent rules](AGENTS.md) before changing code.
+The P0 foundation is on branch `v4-p0-foundation`; its GitHub Actions run is green. The repository's `main` branch remains the existing V3 release, and P0 has not passed its phase exit gate. Read [the roadmap](docs/ROADMAP.md), [technical requirements](docs/TRD.md), and [agent rules](AGENTS.md) before changing code.
 
 ## Scope and privacy
 

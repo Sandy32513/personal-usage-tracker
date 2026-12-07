@@ -50,7 +50,7 @@ The owner supplied `https://github.com/Sandy32513/personal-usage-tracker.git` as
 
 Run the P0 checks available locally: `ruff`, `mypy --strict`, `pytest` with collection errors treated as failures, contract tests, compile/import smoke, `bandit`, `pip-audit`, and `gitleaks`. The GitHub Actions workflow will target Windows and Ubuntu contract/unit jobs and disposable MySQL 9.7/8.4 services, with no owner data or local machine services. Save actual command output under `docs/evidence/phase-0/`.
 
-The current host had Git but no usable Python or `uv` on PATH. A portable uv/Python toolchain was downloaded into the task's `work/` directory, outside the repository, and used for local checks; no machine-wide configuration was changed. Do not claim the CI-on-main exit criterion without an actual linked run. Stop before proceeding to P1 and report evidence and remaining gates.
+The current host had Git but no usable Python or `uv` on PATH. A portable uv/Python toolchain was downloaded into the task's `work/` directory, outside the repository, and used for local checks; no machine-wide configuration was changed. GitHub Actions is green on the V4 branch; the existing V3 `main` branch remains untouched, so do not claim a green main-branch run or P0 exit. Stop before proceeding to P1 and report evidence and remaining gates.
 
 ## Risks and review notes
 

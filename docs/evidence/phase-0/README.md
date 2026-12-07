@@ -6,7 +6,7 @@ Required evidence:
 
 - Lint, strict type, test/collection, coverage, compile/import, dependency/code scans, workflow lint, and secret-scan output.
 - Event contract coverage across all 17 TRD event types.
-- CI run link and logs from the main branch, if a GitHub remote is configured and the workflow is run.
+- CI run link and job logs from the V4 branch; the existing V3 main branch remains unchanged.
 - A final walkthrough listing verified behavior, remaining gaps, and pending owner gates.
 
-No P0 exit or CI result is claimed by this index. H6 remains required before proceeding to P1.
+The V4 branch CI result is recorded in `local-validation.md`. No P0 exit is claimed; H6 remains required before proceeding to P1.
