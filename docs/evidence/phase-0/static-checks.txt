@@ -1,0 +1,43 @@
+P0 local toolchain checks (Python 3.13.18, uv 0.13.12)
+
+command: uv lock --check
+result: exit 0; 50 packages resolved; lock metadata matched
+
+command: uv run --locked ruff check .
+output: All checks passed!
+result: exit 0
+
+command: uv run --locked mypy --strict
+output: Success: no issues found in 5 source files
+result: exit 0
+
+command: uv run --locked pytest --cov=put --cov-report=term-missing --cov-report=xml:coverage.xml --junitxml=junit.xml
+output: 35 passed in 4.30s; 100% total coverage; required 90.0% reached
+result: exit 0
+
+command: uv run --locked python -m compileall -q src tests
+result: exit 0; details in compile-import-smoke.txt
+
+command: uv run --locked python -c 'import put.platform.base; import put.platform.fake'
+result: exit 0; details in import-smoke.txt
+
+command: uv run --locked bandit -r src/put
+output: 74 lines scanned; no issues identified; 0 issues across all severities/confidences
+result: exit 0
+
+command: uv run --locked pip-audit --skip-editable
+output: No known vulnerabilities found; the local editable project was skipped
+result: exit 0
+
+command: actionlint -color .github/workflows/ci.yml (v1.7.12)
+result: exit 0; details in workflow-lint.txt
+
+command: gitleaks dir over repo top-level content, excluding .git and .venv (v8.30.1)
+output: no leaks found in scanned paths
+result: exit 0; detailed scan summary in gitleaks-local.txt
+
+command: gitleaks git over local repository at initial commit 071d314 (v8.30.1)
+output: 1 commit scanned; no leaks found
+result: exit 0; detailed scan summary in gitleaks-history.txt
+
+No GitHub Actions run was produced; only the initial local commit was available for the Git-history scan.

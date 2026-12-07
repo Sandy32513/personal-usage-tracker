@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "id": "018f7e45-4abc-7a00-8000-000000000013",
+  "dev": "6f1c2d3e-4a5b-4c6d-8e9f-001122334455",
+  "seq": 13,
+  "boot": "b2c1d2e3-f4a5-4b6c-8d9e-f01234567890",
+  "ts": "2026-12-06T09:14:03.512Z",
+  "mono_ns": 8123456789000,
+  "tzo": 330,
+  "type": "web.visit",
+  "rv": 1,
+  "data": {
+    "profile_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "source_row_id": "chromium:42",
+    "title": "Sample work page",
+    "browser": "Chrome",
+    "visit_ts": "2026-12-06T09:14:00.000Z",
+    "url": "https://example.invalid/work",
+    "duration_s": 5.0
+  }
+}
