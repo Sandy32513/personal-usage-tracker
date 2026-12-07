@@ -1,153 +1,132 @@
-name: CI/CD Pipeline
+name: P0 quality gates
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, v4-p0-foundation]
   pull_request:
-    branches: [ main, develop ]
   workflow_dispatch:
 
-env:
-  PYTHON_VERSION: '3.12'
-  PIP_CACHE_DIR: ~/.cache/pip
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
-    name: Run Tests
-    runs-on: windows-latest
-    
+  quality:
+    name: Quality — ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ['3.13', '3.14']
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ env.PYTHON_VERSION }}
-        cache: 'pip'
-    
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -r requirements-dev.txt
-    
-    - name: Run pytest with coverage
-      run: |
-        python -m pytest tests/ -v --tb=short --junitxml=test-results.xml
-    
-    - name: Upload test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results
-        path: |
-          .pytest_cache/
-          test-results.xml
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-  lint:
-    name: Code Quality
-    runs-on: windows-latest
-    
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.12
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Type check
+        run: uv run --locked mypy --strict
+
+      - name: Test and collect evidence
+        run: uv run --locked pytest --cov=put --cov-report=xml:coverage.xml --junitxml=junit.xml
+
+      - name: Compile and import smoke check
+        run: uv run python -c "import compileall; import put.platform.base; import put.platform.fake; import sys; sys.exit(0 if compileall.compile_dir('src', quiet=1) and compileall.compile_dir('tests', quiet=1) else 1)"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: p0-reports-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            coverage.xml
+            junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  mysql-services:
+    name: Disposable MySQL ${{ matrix.mysql-version }} service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql-version: ['9.7', '8.4']
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql-version }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+          MYSQL_DATABASE: put_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only-${{ github.run_id }}-${{ github.run_attempt }}"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ env.PYTHON_VERSION }}
-    
-    - name: Install linting tools
-      run: |
-        python -m pip install flake8 mypy
-    
-    - name: Run flake8
-      run: |
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Confirm disposable service is healthy
+        env:
+          MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
+        run: |
+          test "$(docker inspect --format='{{.State.Health.Status}}' "$MYSQL_CONTAINER_ID")" = healthy
 
   security:
-    name: Security Scan
-    runs-on: windows-latest
-    
+    name: Dependency and secret scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ env.PYTHON_VERSION }}
-    
-    - name: Install security tools
-      run: |
-        python -m pip install bandit safety
-    
-    - name: Run bandit
-      run: |
-        bandit -r . -x ".github/,tests/" -f json -o bandit-report.json || exit 1
-    
-    - name: Check dependencies
-      run: |
-        python -m pip install -r requirements.txt
-        safety check --full-report --fail-level HIGH
-    
-    - name: Upload security report
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: security-reports
-        path: |
-          bandit-report.json
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
-  build:
-    name: Build
-    runs-on: windows-latest
-    needs: [test, lint, security]
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ env.PYTHON_VERSION }}
-    
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -r requirements.txt
-    
-    - name: Verify app imports
-      run: |
-        python -c "import app.main; print('App imports OK')"
-    
-    - name: Create distribution
-      run: |
-        python -m pip install pyinstaller
-        pyinstaller --clean --onefile --name PersonalUsageTrackerV3 app/main.py || echo "Build skipped"
-    
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: build-artifacts
-        path: |
-          requirements.txt
-          requirements-dev.txt
-          dist/
-          build/
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
 
-  deploy:
-    name: Deploy to Staging
-    runs-on: windows-latest
-    needs: [build]
-    if: github.ref == 'refs/heads/develop'
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Notify deployment
-      run: |
-        echo "Deployment to staging triggered for ${{ github.sha }}"
-        echo "Branch: ${{ github.ref }}"
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.12
+          require-checksums: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Bandit static scan
+        run: uv run --locked bandit -r src/put
+
+      - name: Audit installed Python dependencies
+        run: uv run --locked pip-audit --skip-editable
+
+      - name: Scan repository for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'

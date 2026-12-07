@@ -1,0 +1,6 @@
+command: uv run --locked pip-audit --skip-editable
+exit_code: 0
+Name                      Skip Reason
+------------------------- -------------------------------
+No known vulnerabilities found
+personal-usage-tracker-v4 distribution marked as editable

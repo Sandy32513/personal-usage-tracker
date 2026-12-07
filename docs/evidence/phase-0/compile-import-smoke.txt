@@ -1,0 +1,2 @@
+command: uv run --locked python -m compileall -q src tests
+exit_code: 0

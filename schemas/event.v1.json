@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://personal-usage-tracker.invalid/schemas/event.v1.json",
+  "title": "Personal Usage Tracker event envelope v1",
+  "description": "Strict, versioned journal event contract. All text fields must already be privacy-processed before serialization.",
+  "type": "object",
+  "properties": {
+    "v": { "const": 1 },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "UUIDv7 event identity."
+    },
+    "dev": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Stable random device UUID, created at install."
+    },
+    "seq": { "type": "integer", "minimum": 1 },
+    "boot": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier for the OS boot session."
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+      "description": "UTC wall-clock time with millisecond precision."
+    },
+    "mono_ns": { "type": "integer", "minimum": 0 },
+    "tzo": { "type": "integer", "minimum": -840, "maximum": 840 },
+    "type": {
+      "type": "string",
+      "enum": [
+        "app.focus",
+        "activity.idle_start",
+        "activity.idle_end",
+        "session.lock",
+        "session.unlock",
+        "session.logon",
+        "session.logoff",
+        "power.suspend",
+        "power.resume",
+        "agent.start",
+        "agent.stop",
+        "agent.heartbeat",
+        "web.visit",
+        "privacy.pause",
+        "privacy.resume",
+        "system.dropped",
+        "clock_adjust"
+      ]
+    },
+    "rv": { "type": "integer", "minimum": 1 },
+    "data": { "type": "object" }
+  },
+  "required": ["v", "id", "dev", "seq", "boot", "ts", "mono_ns", "tzo", "type", "rv", "data"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "app.focus" },
+            "data": { "$ref": "#/$defs/appFocus" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "activity.idle_start" },
+            "data": { "$ref": "#/$defs/idle" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "activity.idle_end" },
+            "data": { "$ref": "#/$defs/idle" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "session.lock" },
+            "data": { "$ref": "#/$defs/empty" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "session.unlock" },
+            "data": { "$ref": "#/$defs/empty" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "session.logon" },
+            "data": { "$ref": "#/$defs/empty" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "session.logoff" },
+            "data": { "$ref": "#/$defs/empty" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "power.suspend" },
+            "data": { "$ref": "#/$defs/empty" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "power.resume" },
+            "data": { "$ref": "#/$defs/empty" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "agent.start" },
+            "data": { "$ref": "#/$defs/agent" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "agent.stop" },
+            "data": { "$ref": "#/$defs/agent" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "agent.heartbeat" },
+            "data": { "$ref": "#/$defs/agent" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "web.visit" },
+            "data": { "$ref": "#/$defs/webVisit" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "privacy.pause" },
+            "data": { "$ref": "#/$defs/privacy" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "privacy.resume" },
+            "data": { "$ref": "#/$defs/privacy" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "system.dropped" },
+            "data": { "$ref": "#/$defs/dropped" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "clock_adjust" },
+            "data": { "$ref": "#/$defs/clockAdjust" }
+          }
+        }
+      ]
+    }
+  ],
+  "$defs": {
+    "empty": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "appFocus": {
+      "type": "object",
+      "properties": {
+        "app": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "app_path_hash": {
+          "oneOf": [
+            { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+            { "type": "null" }
+          ]
+        },
+        "title": { "type": "string", "maxLength": 1024 },
+        "title_mode": { "const": "redacted" },
+        "pid": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["app", "app_path_hash", "title", "title_mode", "pid"],
+      "additionalProperties": false
+    },
+    "idle": {
+      "type": "object",
+      "properties": {
+        "idle_threshold_s": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      },
+      "required": ["idle_threshold_s"],
+      "additionalProperties": false
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 256 }
+      },
+      "required": ["version", "reason"],
+      "additionalProperties": false
+    },
+    "webVisit": {
+      "type": "object",
+      "properties": {
+        "browser": { "enum": ["Chrome", "Edge", "Brave", "Firefox"] },
+        "profile_hash": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+        "source_row_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "url": { "type": "string", "format": "uri", "minLength": 1, "maxLength": 8192 },
+        "title": { "type": "string", "maxLength": 1024 },
+        "visit_ts": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+        },
+        "duration_s": { "type": "number", "minimum": 0, "maximum": 86400 }
+      },
+      "required": ["browser", "profile_hash", "source_row_id", "url", "title", "visit_ts", "duration_s"],
+      "additionalProperties": false
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "reason": { "type": "string", "minLength": 1, "maxLength": 256 }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    },
+    "dropped": {
+      "type": "object",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 256 }
+      },
+      "required": ["count", "reason"],
+      "additionalProperties": false
+    },
+    "clockAdjust": {
+      "type": "object",
+      "properties": {
+        "delta_ms": { "type": "number" }
+      },
+      "required": ["delta_ms"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,6 @@
+gitleaks_version: 8.30.1
+scan: Git history and tracked working tree
+exit_code: 0
+4:28PM INF 1 commits scanned.
+4:28PM INF scanned ~298131 bytes (298.13 KB) in 440ms
+4:28PM INF no leaks found

@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "018f7e45-4abc-7a00-8000-000000000014",
+  "dev": "6f1c2d3e-4a5b-4c6d-8e9f-001122334455",
+  "seq": 14,
+  "boot": "b2c1d2e3-f4a5-4b6c-8d9e-f01234567890",
+  "ts": "2026-12-06T09:14:03.512Z",
+  "mono_ns": 8123456789000,
+  "tzo": 330,
+  "type": "privacy.pause",
+  "rv": 1,
+  "data": {
+    "reason": "synthetic policy"
+  }
+}

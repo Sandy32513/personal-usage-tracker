@@ -1,0 +1,2 @@
+command: uv run --locked python -c import put.platform.base; import put.platform.fake
+exit_code: 0
